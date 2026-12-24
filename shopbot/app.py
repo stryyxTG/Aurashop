@@ -4912,11 +4912,11 @@ async def render_purchase_batch_detail(
     total = sum(float(item["price"]) for item in purchases)
     date = short_date(purchases[0]["created_at"])
     rows = []
-    for idx, item in enumerate(purchases, 1):
+    for item in purchases:
         code_received = bool(item["product_code_fetched_at"])
         rows.append([
             InlineKeyboardButton(
-                text=f"{idx}. {item['title']} • {item['phone'] or '—'}",
+                text=item['phone'] or '—',
                 callback_data=f"my_purchase:{item['purchase_id']}:{page}:{batch_id}",
                 icon_custom_emoji_id=BTN_ICON_CODE_READY if code_received else None,
             )
