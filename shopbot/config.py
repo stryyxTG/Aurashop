@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -11,6 +12,7 @@ class Settings:
     admins: frozenset[int]
     support_url: str
     preview_port: int
+    database_path: Path
 
 
 def load_settings() -> Settings:
@@ -21,4 +23,5 @@ def load_settings() -> Settings:
         admins=frozenset(int(value) for value in os.getenv('ADMIN_IDS', '').replace(',', ' ').split()),
         support_url=os.getenv('SUPPORT_URL', '').strip(),
         preview_port=int(os.getenv('PREVIEW_PORT', '8088')),
+        database_path=(Path(__file__).resolve().parents[1] / os.getenv('DATABASE_PATH', 'data/shop.sqlite3')).resolve(),
     )

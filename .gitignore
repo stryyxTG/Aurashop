@@ -3,3 +3,5 @@
 __pycache__/
 *.py[cod]
 .preview/
+data/
+.pytest_cache/

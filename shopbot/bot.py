@@ -5,23 +5,31 @@ from aiogram import Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from .config import load_settings
+from .catalog import Catalog
+from .catalog_ui import CatalogUI
+from .rich_text import description_from_message
 from .ui import PreviewState, notice, render
 
 
-async def main():
-    settings = load_settings()
-    if not settings.token:
-        raise SystemExit('Укажите BOT_TOKEN в .env. Для просмотра без токена: python preview.py')
+def create_router(settings, catalog):
     router = Router()
     states: dict[int, PreviewState] = {}
+    catalog_ui = CatalogUI(catalog)
 
-    def page(user_id, action):
+    async def page(user_id, action):
+        is_admin = user_id in settings.admins
+        if is_admin:
+            await catalog.clear_draft(user_id)
+        result = await catalog_ui.handle(action, user_id, is_admin)
+        if result:
+            return result
+        stock = sum(row['stock'] for row in await catalog.countries())
         return render(action, states.setdefault(user_id, PreviewState()), name=settings.name,
-                      admin=user_id in settings.admins, support_url=settings.support_url)
+                      admin=is_admin, support_url=settings.support_url, stock=stock)
 
     def keyboard(screen):
         return InlineKeyboardMarkup(inline_keyboard=[[
@@ -33,7 +41,15 @@ async def main():
     async def start(message: Message):
         if message.chat.type != 'private':
             return
-        screen = page(message.from_user.id, 'home')
+        screen = await page(message.from_user.id, 'home')
+        await message.answer(screen.text, reply_markup=keyboard(screen))
+
+    @router.message(Command('admin'))
+    async def admin_menu(message: Message):
+        if message.chat.type != 'private' or message.from_user.id not in settings.admins:
+            await message.answer('Нет доступа.')
+            return
+        screen = await page(message.from_user.id, 'admin')
         await message.answer(screen.text, reply_markup=keyboard(screen))
 
     @router.callback_query(F.data.startswith('ui:'))
@@ -49,7 +65,7 @@ async def main():
             await query.answer('Нет доступа.', show_alert=True)
             return
         await query.answer()
-        screen = page(query.from_user.id, action)
+        screen = await page(query.from_user.id, action)
         try:
             await query.message.edit_text(screen.text, reply_markup=keyboard(screen))
         except TelegramBadRequest as exc:
@@ -58,11 +74,35 @@ async def main():
 
     @router.message()
     async def other(message: Message):
-        if message.chat.type == 'private':
-            await message.answer('Пока доступен просмотр интерфейса. Нажмите /start, чтобы открыть меню.')
+        if message.chat.type != 'private':
+            return
+        actor = message.from_user.id
+        draft = await catalog.draft(actor) if actor in settings.admins else None
+        if draft:
+            if (message.text or '').strip() == '/cancel':
+                screen = await page(actor, draft[1].get('back', 'admin:countries:0'))
+            else:
+                try:
+                    description = description_from_message(message)
+                    screen = await catalog_ui.submit(actor, True, message.text or message.caption or '', description)
+                except ValueError as exc:
+                    screen = catalog_ui.prompt(str(exc), 'Отправьте текст ещё раз', draft[1].get('back', 'admin:countries:0'))
+            await message.answer(screen.text, reply_markup=keyboard(screen))
+            return
+        await message.answer('Нажмите /start, чтобы открыть меню магазина.')
+
+    return router
+
+
+async def main():
+    settings = load_settings()
+    if not settings.token:
+        raise SystemExit('Укажите BOT_TOKEN в .env. Для просмотра без токена: python preview.py')
+    catalog = Catalog(settings.database_path)
+    await catalog.initialize()
 
     dispatcher = Dispatcher()
-    dispatcher.include_router(router)
+    dispatcher.include_router(create_router(settings, catalog))
     bot = Bot(settings.token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     try:
         await dispatcher.start_polling(bot, allowed_updates=dispatcher.resolve_used_update_types())

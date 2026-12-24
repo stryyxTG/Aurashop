@@ -52,6 +52,10 @@
     .key.danger { background:#784344 }
     .key.danger:hover { background:#8c5051 }
     .keyboard.pending { opacity:.6; pointer-events:none }
+    .reply-form { margin-top:16px; display:grid; gap:8px }
+    .reply-form[hidden] { display:none }
+    .reply-form label { font-size:12px; color:#a3bdd2 }
+    .reply-form textarea { width:100%; resize:vertical; min-height:76px; padding:12px; border:1px solid #35536c; border-radius:8px; background:#132332; color:#edf4fb; font:inherit; font-size:13px }
     .composer { position:absolute; bottom:0; left:0; right:0; padding:13px 16px; color:#607b92; font-size:13px; background:#142331; border-top:1px solid #ffffff07; display:flex; align-items:center; gap:12px }
     .menu-label { background:#275c87; color:#aad9ff; border-radius:14px; padding:5px 12px; font-size:11px }
     .composer .placeholder { flex:1 }
@@ -81,7 +85,7 @@
     <aside>
       <div class="eyebrow">Новый автошоп</div>
       <h1>Интерфейс магазина</h1>
-      <p class="intro">Пройдите путь от выбора аккаунта до оформления заказа. Это локальный макет Telegram-бота.</p>
+      <p class="intro">Посмотрите меню магазина и настройте страны и отделы. Каталог сохраняется в локальной базе.</p>
       <nav aria-label="Быстрый переход">
         <button data-action="home" class="active">Главное меню</button>
         <button data-action="buy">Купить аккаунты</button>
@@ -94,7 +98,7 @@
       <label class="role"><input type="checkbox" id="admin-mode"> Показать интерфейс администратора</label>
     </aside>
     <section class="canvas" aria-label="Предпросмотр Telegram">
-      <div class="caption"><span>TELEGRAM · ПРЕДПРОСМОТР</span><span class="status">Только интерфейс</span></div>
+      <div class="caption"><span>TELEGRAM · ПРЕДПРОСМОТР</span><span class="status">Каталог подключён</span></div>
       <div class="phone">
         <header class="phone-top">
           <button class="back" data-action="home" aria-label="Главное меню">‹</button>
@@ -106,10 +110,15 @@
           <div class="date">Предпросмотр</div>
           <div class="message"><div id="message-text" aria-live="polite">Загрузка интерфейса…</div><div class="time">сейчас</div></div>
           <div class="keyboard" id="keyboard"></div>
+          <form id="reply-form" class="reply-form" hidden>
+            <label for="reply-text" id="reply-label">Ответ администратору</label>
+            <textarea id="reply-text" maxlength="1400" required></textarea>
+            <button class="key primary" type="submit">Отправить</button>
+          </form>
         </div>
         <div class="composer" aria-hidden="true"><span class="menu-label">Меню</span><span>♧</span><span class="placeholder">Сообщение</span><span>☺</span></div>
       </div>
-      <p class="footnote">Ничего не оплачивается и не загружается. Для Telegram-версии используются те же экраны и кнопки.</p>
+      <p class="footnote">Каталог сохраняется локально. Оплата и загрузка аккаунтов пока недоступны. В Telegram — те же экраны, плюс сохранение форматирования и премиум-эмодзи.</p>
     </section>
   </main>
   <script>
@@ -122,15 +131,19 @@
       box.textContent = message; box.hidden = false;
       clearTimeout(timer); timer = setTimeout(() => box.hidden = true, 3200);
     }
-    async function open(action) {
+    async function open(action, extra={}) {
       if (busy) return;
       busy = true; keyboard.classList.add('pending');
       try {
-        const response = await fetch('/screen', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, admin:admin.checked})});
+        const response = await fetch('/screen', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, admin:admin.checked,...extra})});
         if (!response.ok) throw new Error('Не удалось открыть экран. Повторите нажатие.');
         const screen = await response.json();
         if (screen.notice) { notify(screen.notice); return; }
         text.innerHTML = screen.text.replace(/\n*<blockquote>/g, '<blockquote>').replace(/<\/blockquote>\n*/g, '</blockquote>').replaceAll('\n', '<br>');
+        document.querySelector('#reply-form').hidden = !screen.input_hint;
+        document.querySelector('#reply-label').textContent = screen.input_hint || '';
+        document.querySelector('#reply-text').placeholder = screen.input_hint || '';
+        document.querySelector('#reply-text').value = '';
         keyboard.replaceChildren();
         for (const buttons of screen.rows) {
           const row = document.createElement('div'); row.className = 'row';
@@ -155,6 +168,10 @@
     admin.addEventListener('change', () => {
       document.querySelector('#admin-shortcut').hidden = !admin.checked;
       open('home');
+    });
+    document.querySelector('#reply-form').addEventListener('submit', event=>{
+      event.preventDefault();
+      open('submit', {text:document.querySelector('#reply-text').value});
     });
     open('home');
   </script>
