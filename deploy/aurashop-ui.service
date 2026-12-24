@@ -1,0 +1,21 @@
+[Unit]
+Description=Aura Shop UI test bot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/aurashop-ui
+EnvironmentFile=/opt/aurashop-ui/.env
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/aurashop-ui/.venv/bin/python /opt/aurashop-ui/bot.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+KillMode=control-group
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

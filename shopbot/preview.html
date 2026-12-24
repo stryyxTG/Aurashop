@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Магазин аккаунтов · Предпросмотр</title>
+  <style>
+    :root { color-scheme:dark; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#10151d; color:#edf4fb }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh }
+    button,a { -webkit-tap-highlight-color:transparent }
+    button { font:inherit; cursor:pointer }
+    button:focus-visible,a:focus-visible { outline:2px solid #73bbff; outline-offset:3px }
+    .layout { max-width:1080px; margin:0 auto; padding:36px 28px; display:grid; grid-template-columns:250px minmax(0,1fr); gap:56px }
+    aside { padding-top:26px }
+    .eyebrow { color:#6b8ba5; text-transform:uppercase; font-size:11px; letter-spacing:1.8px; font-weight:700 }
+    h1 { font-size:27px; font-weight:650; letter-spacing:-.7px; margin:12px 0 }
+    .intro { color:#8e9fad; line-height:1.65; font-size:14px; margin-bottom:28px }
+    nav { display:grid; gap:5px }
+    nav button { background:none; border:0; border-radius:9px; color:#b3c1ce; text-align:left; padding:12px 14px; font-size:14px }
+    nav button:hover,nav button.active { background:#1c2a38; color:#78bcfa }
+    .role { display:flex; gap:10px; align-items:center; font-size:13px; color:#9cafc0; margin:25px 10px }
+    input { accent-color:#4c9be7; width:17px; height:17px }
+    .canvas { width:100%; max-width:440px; justify-self:center }
+    .caption { display:flex; justify-content:space-between; align-items:center; color:#708494; font-size:12px; margin-bottom:12px }
+    .status { color:#6caa91; display:flex; align-items:center; gap:6px }
+    .status::before { content:''; width:5px; height:5px; border-radius:50%; background:#6caa91 }
+    .phone { background:#0e1822; border:1px solid #293b4b; border-radius:25px; overflow:hidden; min-height:720px; box-shadow:0 24px 70px #0004; position:relative }
+    .phone-top { background:#172431; display:flex; align-items:center; gap:12px; padding:19px 18px; border-bottom:1px solid #ffffff08 }
+    .back { background:transparent; border:0; color:#83a8c7; font-size:25px; line-height:1; padding:0 3px }
+    .avatar { width:39px; height:39px; border-radius:50%; background:linear-gradient(145deg,#60a9ee,#2567ac); color:#fff; display:grid; place-items:center; font-size:16px; font-weight:700 }
+    .identity strong { font-size:15px; display:block; letter-spacing:.1px }
+    .identity span { font-size:12px; color:#7e94a7 }
+    .dots { margin-left:auto; color:#8096aa; letter-spacing:2px; font-size:20px }
+    .conversation { padding:24px 14px 76px; min-height:595px }
+    .date { margin:0 auto 22px; width:max-content; font-size:11px; color:#8eabc3; background:#1a2b3b; border-radius:10px; padding:4px 10px }
+    .message { background:#1b2c3c; border-radius:13px 13px 13px 4px; padding:17px 17px 9px; line-height:1.55; font-size:14px; overflow-wrap:anywhere }
+    .message b { font-weight:650; color:#f5f9ff }
+    .message blockquote { margin:12px 0; border-left:3px solid #6db4dc; border-radius:3px 7px 7px 3px; background:#72b9e212; padding:10px 12px; color:#cee4f5; line-height:1.55 }
+    .message i { color:#849caf; font-size:11px }
+    .message code { font-family:ui-monospace,monospace; color:#7fc1fa }
+    .time { color:#6e8aa2; font-size:10px; text-align:right; line-height:1; margin:11px 0 1px }
+    .keyboard { display:grid; gap:5px; margin-top:5px }
+    .row { display:flex; gap:5px }
+    .key { flex:1; min-width:0; border:1px solid #ffffff03; border-radius:7px; padding:12px 7px; background:#213547; color:#eff6fd; font-size:12px; font-weight:550; line-height:1.25; text-decoration:none; display:flex; align-items:center; justify-content:center; min-height:43px; transition:background .12s,transform .12s }
+    .key:hover { background:#2c465c }
+    .key:active { transform:scale(.985) }
+    .key.primary { background:#3176b6; border-color:#5997ce33 }
+    .key.primary:hover { background:#3d85c7 }
+    .key.success { background:#327555 }
+    .key.success:hover { background:#3a8562 }
+    .key.danger { background:#784344 }
+    .key.danger:hover { background:#8c5051 }
+    .keyboard.pending { opacity:.6; pointer-events:none }
+    .composer { position:absolute; bottom:0; left:0; right:0; padding:13px 16px; color:#607b92; font-size:13px; background:#142331; border-top:1px solid #ffffff07; display:flex; align-items:center; gap:12px }
+    .menu-label { background:#275c87; color:#aad9ff; border-radius:14px; padding:5px 12px; font-size:11px }
+    .composer .placeholder { flex:1 }
+    .footnote { font-size:11px; line-height:1.6; color:#657b8e; margin:14px 5px }
+    #notice { position:fixed; z-index:5; top:24px; left:50%; transform:translateX(-50%); max-width:calc(100vw - 32px); width:max-content; padding:14px 19px; border-radius:12px; background:#263c50; color:#e5f2ff; border:1px solid #4a6c86; font-size:13px; box-shadow:0 8px 25px #0005 }
+    #notice[hidden] { display:none }
+    @media(max-width:720px) {
+      .layout { display:block; padding:16px 12px }
+      aside { padding:0; max-width:440px; margin:0 auto 18px }
+      h1 { font-size:20px; margin:7px 0 }
+      .intro { font-size:12px; margin:0 0 12px }
+      nav { display:flex; overflow:auto; gap:5px; padding-bottom:5px }
+      nav button { white-space:nowrap; background:#182534; font-size:12px; padding:8px 12px }
+      .role { margin:12px 2px }
+      .canvas { margin:auto }
+      .phone { min-height:620px; border-radius:19px }
+      .conversation { min-height:505px; padding-top:18px }
+      .message { font-size:13px; padding:15px 14px 9px }
+      .key { font-size:11px; padding:11px 5px }
+      .caption { font-size:10px }
+    }
+  </style>
+</head>
+<body>
+  <div id="notice" role="status" hidden></div>
+  <main class="layout">
+    <aside>
+      <div class="eyebrow">Новый автошоп</div>
+      <h1>Интерфейс магазина</h1>
+      <p class="intro">Пройдите путь от выбора аккаунта до оформления заказа. Это локальный макет Telegram-бота.</p>
+      <nav aria-label="Быстрый переход">
+        <button data-action="home" class="active">Главное меню</button>
+        <button data-action="buy">Купить аккаунты</button>
+        <button data-action="cart">Корзина</button>
+        <button data-action="wallet">Мой баланс</button>
+        <button data-action="purchases">Мои покупки</button>
+        <button data-action="info">Информация</button>
+        <button data-action="admin" id="admin-shortcut" hidden>Админка</button>
+      </nav>
+      <label class="role"><input type="checkbox" id="admin-mode"> Показать интерфейс администратора</label>
+    </aside>
+    <section class="canvas" aria-label="Предпросмотр Telegram">
+      <div class="caption"><span>TELEGRAM · ПРЕДПРОСМОТР</span><span class="status">Только интерфейс</span></div>
+      <div class="phone">
+        <header class="phone-top">
+          <button class="back" data-action="home" aria-label="Главное меню">‹</button>
+          <div class="avatar">A</div>
+          <div class="identity"><strong>Aura Shop</strong><span>бот</span></div>
+          <span class="dots" aria-hidden="true">⋮</span>
+        </header>
+        <div class="conversation">
+          <div class="date">Предпросмотр</div>
+          <div class="message"><div id="message-text" aria-live="polite">Загрузка интерфейса…</div><div class="time">сейчас</div></div>
+          <div class="keyboard" id="keyboard"></div>
+        </div>
+        <div class="composer" aria-hidden="true"><span class="menu-label">Меню</span><span>♧</span><span class="placeholder">Сообщение</span><span>☺</span></div>
+      </div>
+      <p class="footnote">Ничего не оплачивается и не загружается. Для Telegram-версии используются те же экраны и кнопки.</p>
+    </section>
+  </main>
+  <script>
+    const keyboard = document.querySelector('#keyboard');
+    const text = document.querySelector('#message-text');
+    const admin = document.querySelector('#admin-mode');
+    let timer, busy = false;
+    function notify(message) {
+      const box = document.querySelector('#notice');
+      box.textContent = message; box.hidden = false;
+      clearTimeout(timer); timer = setTimeout(() => box.hidden = true, 3200);
+    }
+    async function open(action) {
+      if (busy) return;
+      busy = true; keyboard.classList.add('pending');
+      try {
+        const response = await fetch('/screen', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, admin:admin.checked})});
+        if (!response.ok) throw new Error('Не удалось открыть экран. Повторите нажатие.');
+        const screen = await response.json();
+        if (screen.notice) { notify(screen.notice); return; }
+        text.innerHTML = screen.text.replace(/\n*<blockquote>/g, '<blockquote>').replace(/<\/blockquote>\n*/g, '</blockquote>').replaceAll('\n', '<br>');
+        keyboard.replaceChildren();
+        for (const buttons of screen.rows) {
+          const row = document.createElement('div'); row.className = 'row';
+          for (const button of buttons) {
+            const element = document.createElement(button.url ? 'a' : 'button');
+            element.className = 'key ' + button.style;
+            element.textContent = button.text;
+            if (button.url) { element.href = button.url; element.target = '_blank'; element.rel = 'noopener noreferrer'; }
+            else element.dataset.action = button.action;
+            row.append(element);
+          }
+          keyboard.append(row);
+        }
+        for (const link of document.querySelectorAll('nav button')) link.classList.toggle('active', link.dataset.action === action);
+      } catch (error) { notify(error.message); }
+      finally { busy = false; keyboard.classList.remove('pending'); }
+    }
+    document.addEventListener('click', event => {
+      const button = event.target.closest('[data-action]');
+      if (button) open(button.dataset.action);
+    });
+    admin.addEventListener('change', () => {
+      document.querySelector('#admin-shortcut').hidden = !admin.checked;
+      open('home');
+    });
+    open('home');
+  </script>
+</body>
+</html>
