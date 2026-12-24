@@ -53,7 +53,7 @@ class Catalog:
             with self.connection() as db:
                 db.execute('PRAGMA journal_mode=WAL')
                 version = db.execute('PRAGMA user_version').fetchone()[0]
-                if version > 1:
+                if version > 2:
                     raise RuntimeError('База создана более новой версией приложения.')
                 if version == 0:
                     db.executescript('''
@@ -85,6 +85,53 @@ class Catalog:
                             updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
                         );
                         PRAGMA user_version=1;
+                        COMMIT;
+                    ''')
+                    version = 1
+                if version == 1:
+                    db.executescript('''
+                        BEGIN IMMEDIATE;
+                        ALTER TABLE countries ADD COLUMN proxy_json TEXT;
+                        ALTER TABLE accounts ADD COLUMN session_path TEXT NOT NULL DEFAULT '';
+                        ALTER TABLE accounts ADD COLUMN phone TEXT NOT NULL DEFAULT '';
+                        ALTER TABLE accounts ADD COLUMN telegram_id INTEGER;
+                        ALTER TABLE accounts ADD COLUMN username TEXT NOT NULL DEFAULT '';
+                        ALTER TABLE accounts ADD COLUMN first_name TEXT NOT NULL DEFAULT '';
+                        ALTER TABLE accounts ADD COLUMN twofa_password TEXT NOT NULL DEFAULT '';
+                        ALTER TABLE accounts ADD COLUMN created_by INTEGER;
+                        ALTER TABLE accounts ADD COLUMN created_at TEXT;
+                        ALTER TABLE accounts ADD COLUMN sold_to INTEGER;
+                        ALTER TABLE accounts ADD COLUMN sold_at TEXT;
+                        ALTER TABLE accounts ADD COLUMN import_item_key TEXT;
+                        CREATE UNIQUE INDEX idx_accounts_import_item ON accounts(import_item_key);
+                        CREATE INDEX idx_accounts_identity ON accounts(telegram_id,phone);
+                        CREATE TABLE account_imports (
+                            id TEXT PRIMARY KEY, actor_id INTEGER NOT NULL,
+                            department_id INTEGER NOT NULL REFERENCES departments(id),
+                            stage TEXT NOT NULL DEFAULT 'upload', payload TEXT NOT NULL DEFAULT '{}',
+                            mode TEXT NOT NULL DEFAULT 'normal', updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                        );
+                        CREATE TABLE account_checks (
+                            product_id INTEGER PRIMARY KEY REFERENCES accounts(id), state TEXT NOT NULL DEFAULT 'unchecked',
+                            checked_at TEXT, last_authorized_at TEXT, next_check_at TEXT, error_code TEXT,
+                            version INTEGER NOT NULL DEFAULT 0, lease_owner TEXT, lease_until TEXT
+                        );
+                        CREATE TABLE session_check_backoff (
+                            authorization_id TEXT PRIMARY KEY, next_check_at TEXT NOT NULL, error_code TEXT
+                        );
+                        CREATE TABLE session_handoffs (authorization_id TEXT PRIMARY KEY, transferred_at TEXT NOT NULL);
+                        CREATE TABLE account_purchases (
+                            product_id INTEGER NOT NULL REFERENCES accounts(id),
+                            session_downloaded_at TEXT, tdata_downloaded_at TEXT
+                        );
+                        CREATE TABLE cart_items (product_id INTEGER NOT NULL REFERENCES accounts(id));
+                        CREATE TRIGGER invalidate_account_check AFTER UPDATE OF status, session_path ON accounts
+                        WHEN NEW.status != OLD.status OR NEW.session_path != OLD.session_path BEGIN
+                            UPDATE account_checks SET version=version+1,
+                                state=CASE WHEN NEW.status='available' THEN 'unknown' ELSE state END,
+                                lease_owner=NULL, lease_until=NULL, next_check_at=NULL WHERE product_id=NEW.id;
+                        END;
+                        PRAGMA user_version=2;
                         COMMIT;
                     ''')
         await asyncio.to_thread(initialize)

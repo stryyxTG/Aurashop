@@ -1,2 +1,6 @@
 aiogram==3.34.0
 python-dotenv==1.2.4
+telethon==1.46.0
+aiosqlite>=0.19.0
+PySocks>=1.7.1
+python-socks>=2.4.4

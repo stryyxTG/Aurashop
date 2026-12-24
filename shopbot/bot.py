@@ -6,19 +6,23 @@ from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
 from aiogram.exceptions import TelegramBadRequest
 from aiogram.filters import Command, CommandStart
-from aiogram.types import CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
+from aiogram.types import BufferedInputFile, CallbackQuery, InlineKeyboardButton, InlineKeyboardMarkup, Message
 
 from .config import load_settings
 from .catalog import Catalog
 from .catalog_ui import CatalogUI
 from .rich_text import description_from_message
+from .inventory import Inventory
+from .inventory_ui import InventoryUI
 from .ui import PreviewState, notice, render
 
 
-def create_router(settings, catalog):
+def create_router(settings, catalog, inventory=None):
     router = Router()
     states: dict[int, PreviewState] = {}
     catalog_ui = CatalogUI(catalog)
+    inventory = inventory or Inventory(catalog, settings)
+    inventory_ui = InventoryUI(inventory)
 
     async def page(user_id, action):
         is_admin = user_id in settings.admins
@@ -64,8 +68,18 @@ def create_router(settings, catalog):
         if action.split(':')[0] in {'admin', 'manage'} and query.from_user.id not in settings.admins:
             await query.answer('Нет доступа.', show_alert=True)
             return
+        if action.startswith(('admin:import', 'admin:upload', 'admin:phone', 'admin:proxy')) and inventory.lock(query.from_user.id).locked():
+            await query.answer('Текущая операция ещё выполняется.', show_alert=True)
+            return
         await query.answer()
-        screen = await page(query.from_user.id, action)
+        is_admin = query.from_user.id in settings.admins
+        if action.startswith('admin:import_run:'):
+            await query.message.answer('Проверяю аккаунты. Подключения выполняются небольшими параллельными пачками.')
+        screen = await inventory_ui.handle(action, query.from_user.id, is_admin)
+        if screen is None:
+            screen = await page(query.from_user.id, action)
+        if screen.document_text:
+            await query.message.answer_document(BufferedInputFile(screen.document_text.encode('utf-8-sig'), filename='errors.txt'))
         try:
             await query.message.edit_text(screen.text, reply_markup=keyboard(screen))
         except TelegramBadRequest as exc:
@@ -77,6 +91,10 @@ def create_router(settings, catalog):
         if message.chat.type != 'private':
             return
         actor = message.from_user.id
+        screen = await inventory_ui.message(message, actor in settings.admins)
+        if screen:
+            await message.answer(screen.text, reply_markup=keyboard(screen))
+            return
         draft = await catalog.draft(actor) if actor in settings.admins else None
         if draft:
             if (message.text or '').strip() == '/cancel':
@@ -100,13 +118,16 @@ async def main():
         raise SystemExit('Укажите BOT_TOKEN в .env. Для просмотра без токена: python preview.py')
     catalog = Catalog(settings.database_path)
     await catalog.initialize()
+    inventory = Inventory(catalog, settings)
+    await inventory.recover()
 
     dispatcher = Dispatcher()
-    dispatcher.include_router(create_router(settings, catalog))
+    dispatcher.include_router(create_router(settings, catalog, inventory))
     bot = Bot(settings.token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     try:
         await dispatcher.start_polling(bot, allowed_updates=dispatcher.resolve_used_update_types())
     finally:
+        await inventory.close()
         await bot.session.close()
 
 

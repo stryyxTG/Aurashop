@@ -10,7 +10,7 @@ from shopbot.config import load_settings
 from shopbot.catalog import Catalog
 from shopbot.catalog_ui import CatalogUI
 from shopbot.rich_text import plain_description
-from shopbot.ui import PreviewState, notice, render
+from shopbot.ui import PreviewState, Screen, back, notice, render
 
 
 def create_app(database_path=None):
@@ -46,6 +46,8 @@ def create_app(database_path=None):
         else:
             await catalog.clear_draft(actor)
             page = await catalog_ui.handle(action, actor, admin)
+            if action == 'manage:upload' or action.startswith(('admin:upload', 'admin:import', 'admin:phone_', 'admin:proxy')):
+                page = Screen('Загрузка аккаунтов и настройка прокси доступны администратору через Telegram-бота.', [back('admin' if admin else 'home')])
             if page is None:
                 stock = sum(row['stock'] for row in await catalog.countries())
                 page = render(action, sessions[sid], name=settings.name,

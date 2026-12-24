@@ -17,6 +17,7 @@ class Screen:
     text: str
     rows: list[list[Button]]
     input_hint: str = ""
+    document_text: str = ''
 
 
 @dataclass

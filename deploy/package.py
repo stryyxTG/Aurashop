@@ -9,7 +9,7 @@ OUTPUT = ROOT / '.preview' / 'aurashop-ui.zip'
 def build():
     OUTPUT.parent.mkdir(exist_ok=True)
     files = [ROOT / name for name in ('bot.py', 'preview.py', 'requirements.txt', '.env.example', 'README.md')]
-    for folder in ('shopbot', 'deploy'):
+    for folder in ('shopbot', 'deploy', 'docs'):
         files.extend(path for path in (ROOT / folder).rglob('*')
                      if path.is_file() and '__pycache__' not in path.parts and path.suffix != '.pyc')
     with ZipFile(OUTPUT, 'w', compression=ZIP_DEFLATED) as archive:

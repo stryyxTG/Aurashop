@@ -82,6 +82,7 @@ class CatalogUI:
         if not country['visible']:
             text += '\n\n<i>Страна скрыта — отдел недоступен покупателям.</i>'
         rows = [[button('Название', f'admin:edit:department:{identity}:name'), button('Цена', f'admin:edit:department:{identity}:price')],
+                [button('Аккаунты и загрузка', f'admin:upload_department:{identity}', 'primary')],
                 [button('Изменить описание', f'admin:edit:department:{identity}:description')],
                 [button('Скрыть от покупателей' if row['visible'] else 'Показать покупателям', f'admin:toggle:department:{identity}')],
                 back(f"admin:country:{row['country_id']}")]
