@@ -7,8 +7,11 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 cd /opt/aurashop-ui
+apt-get update
+apt-get install -y python3-venv python3-dev build-essential
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/prepare_runtime.py
 
 if [ ! -f .env ]; then
     install -m 600 .env.example .env
@@ -18,11 +21,7 @@ chmod 600 .env
 install -m 644 deploy/aurashop-ui.service /etc/systemd/system/aurashop-ui.service
 systemctl daemon-reload
 
-if ! .venv/bin/python -c 'from shopbot.config import load_settings; raise SystemExit(0 if load_settings().token else 1)'; then
-    echo 'Fill BOT_TOKEN and ADMIN_IDS in /opt/aurashop-ui/.env first.'
-    echo 'Then run: systemctl enable --now aurashop-ui'
-    exit 0
-fi
+.venv/bin/python bot.py check
 
 systemctl enable aurashop-ui
 systemctl restart aurashop-ui

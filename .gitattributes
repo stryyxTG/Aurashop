@@ -1,3 +1,4 @@
 # Preserve upstream whitespace in copied account-engine files for provenance checks.
-shopbot/legacy_accounts/*.py -whitespace
+shopbot/*.py -whitespace
+tests/*.py -whitespace
 *.sh text eol=lf

@@ -7,7 +7,7 @@ import unittest
 from telethon.sessions import SQLiteSession
 from telethon.sessions.sqlite import CURRENT_VERSION
 
-from shopbot.legacy_accounts.session_format import prepare_session
+from shopbot.session_format import prepare_session
 
 
 class SessionFormatTests(unittest.TestCase):

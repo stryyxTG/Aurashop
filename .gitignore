@@ -5,3 +5,9 @@ __pycache__/
 .preview/
 data/
 .pytest_cache/
+config.local.json
+logs/
+*.log
+*.out
+*.session*
+*.sqlite3*

@@ -3,7 +3,7 @@ import json
 import unittest
 import zipfile
 
-from shopbot.legacy_accounts.account_archive import read_account_archive
+from shopbot.account_archive import read_account_archive
 
 
 def make_zip(entries):

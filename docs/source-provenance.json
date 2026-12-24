@@ -1,0 +1,19 @@
+{
+  "source": "aurashop-reference-2026-12-24/shopbot",
+  "unchanged_account_modules": {
+    "account_archive.py": "de259e5732acd2aa73609d2ad20429c4bb27d5745ca5c7b580700ecce4e2fd45",
+    "account_checker.py": "ac9aca40c9b5c07830665c2085e709ba13aa460d4919cdb4cdc1235d6a24a269",
+    "account_metadata.py": "3f7698a9acee45afd58e0f08db246929e9a1deac2e5da7aed85844b0600454f4",
+    "check_results.py": "2bf6d6885eecd394c7e37491314062ecf5799299166051eccb13b9cde484765b",
+    "check_store.py": "cfcd9d6522ffa2f6e60ad3650e948d60ffa539f85ded376f39abb66122628cfa",
+    "device_profiles.py": "950c248db52b31aed1b9d7e2065c824d1ab5dea737b2dd740ecae54edbbacbe1",
+    "inventory_replacement.py": "f6bf0ff82c56566d3c1ee5d62d7026f796444f27625d02023169ff8df2aa6b91",
+    "proxy_store.py": "b7e1aad866b040a0ed422bd4fc40dc1a86e9aec467556a11de00606b4e02654e",
+    "proxy_utils.py": "60822bb864eb31fa60bb429f029bedf79734cdd7087145a84ce0c7177fbb545e",
+    "runtime_versions.py": "8ec24f038a81a4e761d3668255982b543b1d44a20a8db608c6f56af8dbc5ea6c",
+    "session_access.py": "844be6db87218cda65f88b524d002e683ca344f9a7c23a29cc6677ae7ada8490",
+    "session_flow.py": "d6d8886f95ac8de81b367c4a68d49eb6f83b889294f108320348e4d65a4ca2eb",
+    "session_format.py": "f34335ac86b647c5558f13c6419a3d01bd67b337153f0384bbb1baf41d5f1323",
+    "session_handoff.py": "227be70598b7bcfa94c0a34426df53d0a649bd959dd88defda560f89b517c502"
+  }
+}
